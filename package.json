@@ -1,0 +1,17 @@
+{
+  "name": "esp-flasher",
+  "version": "1.0.1",
+  "private": false,
+  "description": "Cluster-wide & Browser Web Serial ESP8266/ESP32/ESP32-S3/C3/C6 Firmware Flasher, Firmware Vault & Live Serial Monitor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/verify.test.js"
+  },
+  "dependencies": {},
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tekjanson/pocket-cloud-esp-flasher.git"
+  }
+}

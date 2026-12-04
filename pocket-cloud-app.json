@@ -1,0 +1,30 @@
+{
+  "name": "esp-flasher",
+  "displayName": "ESP Flasher",
+  "version": "1.0.1",
+  "description": "Cluster-wide USB, Browser Web Serial (esptool-js) & Wi-Fi OTA ESP8266/ESP32 Firmware Flasher & Serial Monitor",
+  "port": 3800,
+  "basePath": "/esp-flasher",
+  "routePrefix": "/esp-flasher",
+  "hostname": "esp-flasher.local",
+  "healthPath": "/esp-flasher/api/health",
+  "entry": "server.js",
+  "sharedLibs": [
+    "event-bus",
+    "app-kit",
+    "ui-kit"
+  ],
+  "defaultRole": "web",
+  "icon": "EF",
+  "color": "#f59e0b",
+  "defaultEnv": {
+    "PORT": "3800",
+    "HTTPS_PORT": "3843",
+    "BASE_PATH": "/esp-flasher",
+    "NODE_ENV": "production",
+    "CLUSTER_AGENT_URL": "http://127.0.0.1:8080",
+    "MQTT_HOST": "127.0.0.1",
+    "MQTT_FALLBACK_HOST": "",
+    "MQTT_PORT": "1883"
+  }
+}

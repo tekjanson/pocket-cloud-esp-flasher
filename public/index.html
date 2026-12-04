@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ESP Flasher" />
+  <meta name="theme-color" content="#050811" />
+  <title>ESP Flasher · Pocket Cloud</title>
+  <link rel="stylesheet" href="./shared-ui/tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="/">← Pocket Cloud</a>
+      <div class="brand">
+        <span class="badge">EF</span>
+        <div>
+          <h1 class="pc-brand-h1">ESP Flasher</h1>
+          <div class="xs" id="subtitleText">Cluster USB · Browser Web Serial · Wi-Fi OTA</div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <span class="pill" id="webSerialPill">Web Serial: checking</span>
+      <span class="pill" id="mqttPill">MQTT: ...</span>
+      <span class="pill sky" id="versionPill">v1.0.0</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="httpsBanner" class="banner warn hidden">
+      <div class="xs pcu-u-ea8871">
+        <strong>HTTPS unlocks Browser USB (Web Serial):</strong> You are on HTTP. Switch to Pocket Cloud HTTPS to flash USB ESPs plugged directly into this browser.
+      </div>
+      <div class="row">
+        <a id="openHttpsBtn" class="btn btn-sm btn-primary" href="#">Open HTTPS :8443</a>
+        <a class="btn btn-sm" href="/trust-ca">Trust CA</a>
+      </div>
+    </div>
+
+    <section class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="cluster" id="tabClusterBtn" type="button">🖥️ Cluster USB</button>
+      <button class="tab-btn" data-tab="browser" id="tabBrowserBtn" type="button">🔌 Browser USB</button>
+      <button class="tab-btn" data-tab="ota" id="tabOtaBtn" type="button">📡 Wi-Fi OTA</button>
+    </section>
+
+    <div class="grid-2">
+      <!-- LEFT COLUMN: ACTIVE MODE -->
+      <div class="pcu-u-ba41ca">
+        <!-- CLUSTER USB PANEL -->
+        <section class="card" id="panelCluster">
+          <div class="card-hd">
+            <div class="card-title">🖥️ Cluster USB Ports <span class="pill" id="scanTimePill">Never scanned</span></div>
+            <button class="btn btn-sm btn-sky" id="scanFleetBtn" type="button">🔄 Scan Fleet USB</button>
+          </div>
+
+          <div id="nodeEsptoolBar" class="row pcu-u-761d3a"></div>
+          <div id="clusterDevicesList" class="device-grid"></div>
+
+          <div id="clusterEmpty" class="xs hidden pcu-u-215683">
+            No USB serial devices detected across online cluster nodes. Plug an ESP8266/ESP32 into any Linux/macOS node and click <strong>Scan Fleet USB</strong>.
+          </div>
+
+          <hr class="pcu-u-13ccb9" />
+
+          <div class="field-grid">
+            <div>
+              <label class="label">Selected Target</label>
+              <input type="text" id="clusterTargetInput" readonly placeholder="Select a USB port above" aria-label="Select a USB port above" />
+            </div>
+            <div>
+              <label class="label">Baud Rate</label>
+              <select id="clusterBaudSelect" aria-label="cluster Baud Select">
+                <option value="115200">115200 (Safe / ROM)</option>
+                <option value="460800" selected>460800 (Fast)</option>
+                <option value="921600">921600 (Turbo)</option>
+                <option value="230400">230400</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Flash Offset</label>
+              <select id="clusterOffsetSelect" aria-label="cluster Offset Select">
+                <option value="auto">Auto (from Firmware)</option>
+                <option value="0x0">0x0 (Merged / ESP8266 / C3 / S3)</option>
+                <option value="0x1000">0x1000 (ESP32 Bootloader / MicroPython)</option>
+                <option value="0x10000">0x10000 (ESP32 App Partition)</option>
+                <option value="custom">Custom hex...</option>
+              </select>
+            </div>
+            <div id="clusterCustomOffsetWrap" class="hidden">
+              <label class="label">Custom Offset</label>
+              <input type="text" id="clusterCustomOffset" value="0x0" placeholder="0x10000" aria-label="0x10000" />
+            </div>
+          </div>
+
+          <div class="between pcu-u-d2c171">
+            <label class="check-row"><input type="checkbox" id="clusterEraseAll" aria-label="cluster Erase All" /> Erase entire flash before writing</label>
+            <div class="row">
+              <button class="btn btn-sm" id="clusterProbeBtn" type="button">🔍 Probe Chip</button>
+              <button class="btn btn-sm" id="clusterResetBtn" type="button">↻ Reset</button>
+              <button class="btn btn-sm btn-danger" id="clusterEraseBtn" type="button">🧹 Erase</button>
+              <button class="btn btn-primary" id="clusterFlashBtn" type="button">⚡ Flash Selected</button>
+            </div>
+          </div>
+
+          <div id="clusterProbeResult" class="xs mono hidden pcu-u-6f7a15"></div>
+
+          <div class="progress-wrap"><div class="progress-bar" id="clusterProgressBar"></div></div>
+          <div class="between xs pcu-u-4e420a">
+            <span id="clusterJobStatus">Idle</span>
+            <span id="clusterJobPct" class="mono">0%</span>
+          </div>
+          <div class="console" id="clusterConsole">Ready. Select a cluster USB device and firmware from the Vault.</div>
+        </section>
+
+        <!-- BROWSER USB (WEB SERIAL) PANEL -->
+        <section class="card hidden" id="panelBrowser">
+          <div class="card-hd">
+            <div class="card-title">🔌 Browser USB (Web Serial)</div>
+            <span class="pill" id="browserPortPill">Not connected</span>
+          </div>
+
+          <div id="iosNotice" class="banner warn hidden pcu-u-da12f2">
+            <div>
+              <div class="pcu-u-fed3c0">iPhone / iPad Safari does not support Web Serial USB</div>
+              <div class="xs pcu-u-2c76df">
+                Apple iOS WebKit blocks direct USB serial access from browsers. Plug the ESP into any Pocket Cloud Linux/macOS node and use <strong>Cluster USB</strong> (works right here on your iPhone!), or use <strong>Wi-Fi OTA</strong> for networked ESPs.
+              </div>
+              <div class="row pcu-u-8a77e5">
+                <button class="btn btn-sm btn-primary" id="iosGoClusterBtn" type="button">Switch to Cluster USB</button>
+                <button class="btn btn-sm btn-sky" id="iosGoOtaBtn" type="button">Switch to Wi-Fi OTA</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="browserControls">
+            <div class="row pcu-u-761d3a">
+              <button class="btn btn-sky" id="browserConnectBtn" type="button">🔌 Connect USB Device</button>
+              <button class="btn btn-sm" id="browserDisconnectBtn" disabled type="button">Disconnect</button>
+              <button class="btn btn-sm" id="browserResetBtn" disabled type="button">↻ Reset</button>
+              <button class="btn btn-sm btn-danger" id="browserEraseBtn" disabled type="button">🧹 Erase Flash</button>
+            </div>
+
+            <div id="browserChipInfo" class="xs mono hidden pcu-u-6a1c44"></div>
+
+            <div class="field-grid">
+              <div>
+                <label class="label">Baud Rate</label>
+                <select id="browserBaudSelect" aria-label="browser Baud Select">
+                  <option value="115200">115200</option>
+                  <option value="460800" selected>460800</option>
+                  <option value="921600">921600</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Flash Offset (if single binary)</label>
+                <input type="text" id="browserOffsetInput" value="0x0" placeholder="0x0 or 0x10000" aria-label="0x0 or 0x10000" />
+              </div>
+              <div>
+                <label class="label">Or Pick Local .bin File</label>
+                <input type="file" id="browserLocalFile" accept=".bin,.elf" aria-label="browser Local File" />
+              </div>
+            </div>
+
+            <div class="between pcu-u-d2c171">
+              <label class="check-row"><input type="checkbox" id="browserEraseAll" aria-label="browser Erase All" /> Erase all flash before write</label>
+              <button class="btn btn-primary" id="browserFlashBtn" type="button">⚡ Flash via Browser USB</button>
+            </div>
+
+            <div class="progress-wrap"><div class="progress-bar" id="browserProgressBar"></div></div>
+            <div class="between xs pcu-u-4e420a">
+              <span id="browserStatus">Select a Vault firmware or local .bin file</span>
+              <span id="browserPct" class="mono">0%</span>
+            </div>
+            <div class="console" id="browserConsole">Web Serial powered by local esptool-js.</div>
+          </div>
+        </section>
+
+        <!-- WI-FI OTA PANEL -->
+        <section class="card hidden" id="panelOta">
+          <div class="card-hd">
+            <div class="card-title">📡 Wi-Fi HTTP OTA Flasher</div>
+            <span class="pill sky">Works from iPhone Safari</span>
+          </div>
+          <div class="field-grid">
+            <div>
+              <label class="label">ESP IP or Hostname</label>
+              <input type="text" id="otaHostInput" placeholder="192.0.2.10 or esp-device.local" aria-label="192.0.2.10 or esp device.local" />
+            </div>
+            <div>
+              <label class="label">OTA Protocol</label>
+              <select id="otaProtocolSelect" aria-label="ota Protocol Select">
+                <option value="wled">WLED (/update)</option>
+                <option value="tasmota">Tasmota (/u2)</option>
+                <option value="esphome">ESPHome / ElegantOTA (/update)</option>
+                <option value="generic">Generic HTTP POST</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Custom Path (optional)</label>
+              <input type="text" id="otaPathInput" placeholder="/update" aria-label="/update" />
+            </div>
+          </div>
+          <div class="field-grid pcu-u-d2c171">
+            <div>
+              <label class="label">Basic Auth User (optional)</label>
+              <input type="text" id="otaUserInput" placeholder="admin" aria-label="admin" />
+            </div>
+            <div>
+              <label class="label">Basic Auth Password (optional)</label>
+              <input type="password" id="otaPassInput" placeholder="••••••" aria-label="••••••" />
+            </div>
+          </div>
+          <div class="between pcu-u-56f435">
+            <span class="xs" id="otaSelectedFwLabel">Using selected Vault firmware</span>
+            <button class="btn btn-primary" id="otaFlashBtn" type="button">📡 Push OTA Update</button>
+          </div>
+          <div class="console pcu-u-e539c5" id="otaConsole">Ready for LAN HTTP OTA push.</div>
+        </section>
+
+        <!-- LIVE SERIAL MONITOR -->
+        <section class="card">
+          <div class="card-hd">
+            <div class="card-title">📟 Live Serial Monitor <span class="pill" id="serialStatePill">Disconnected</span></div>
+            <div class="row">
+              <select id="serialBaudSelect" class="pcu-u-9d970f" aria-label="serial Baud Select">
+                <option value="115200" selected>115200 baud</option>
+                <option value="74880">74880 (ESP8266 boot)</option>
+                <option value="9600">9600 baud</option>
+                <option value="921600">921600 baud</option>
+              </select>
+              <button class="btn btn-sm btn-green" id="serialStartBtn" type="button">▶ Start</button>
+              <button class="btn btn-sm btn-danger" id="serialStopBtn" disabled type="button">■ Stop</button>
+              <button class="btn btn-sm" id="serialClearBtn" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="console pcu-u-4f0a38" id="serialConsole"></div>
+          <div class="row pcu-u-a7401b">
+            <input type="text" id="serialTxInput" placeholder="Send command to ESP..." class="pcu-u-97445a" aria-label="Send command to ESP..." />
+            <select id="serialLineEnding" class="pcu-u-f67955" aria-label="serial Line Ending">
+              <option value="\r\n" selected>\r\n</option>
+              <option value="\n">\n</option>
+              <option value="">None</option>
+            </select>
+            <button class="btn btn-sky pcu-u-30e741" id="serialSendBtn" type="button">Send</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: FIRMWARE VAULT + HISTORY -->
+      <div class="pcu-u-ba41ca">
+        <section class="card">
+          <div class="card-hd">
+            <div class="card-title">📦 Firmware Vault <span class="pill" id="vaultCountPill">0</span></div>
+            <span class="xs" id="selectedFwBadge">None selected</span>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <div class="pcu-u-88697a">Drop `.bin` here or tap to upload from iPhone / PC</div>
+            <div class="xs pcu-u-96ad60">Max 16 MB · Stored on cluster & usable in all 3 modes</div>
+            <input type="file" id="vaultFileInput" accept=".bin,.elf" class="hidden" aria-label="vault File Input" />
+          </div>
+
+          <div class="field-grid pcu-u-d2c171">
+            <div>
+              <label class="label">Upload Chip Tag</label>
+              <input type="text" id="vaultChipInput" placeholder="ESP32 / ESP8266 / S3 / C3" aria-label="ESP32 / ESP8266 / S3 / C3" />
+            </div>
+            <div>
+              <label class="label">Default Offset</label>
+              <input type="text" id="vaultOffsetInput" value="0x0" placeholder="0x0 or 0x10000" aria-label="0x0 or 0x10000" />
+            </div>
+          </div>
+
+          <hr class="pcu-u-d6142c" />
+
+          <label class="label">Fetch `.bin` or ESP Web Tools `manifest.json` from URL</label>
+          <div class="row pcu-u-2aca6d">
+            <input type="url" id="fetchUrlInput" placeholder="https://.../firmware.bin or manifest.json" class="pcu-u-97445a" aria-label="https://.../firmware.bin or manifest.json" />
+            <button class="btn btn-sky pcu-u-30e741" id="fetchUrlBtn" type="button">⬇ Fetch</button>
+          </div>
+
+          <div class="pcu-u-d2c171">
+            <div class="xs pcu-u-c2f090">Quick Presets (downloads into Vault):</div>
+            <div class="chip-row" id="presetChips"></div>
+          </div>
+
+          <div id="vaultList" class="pcu-u-82886f"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd">
+            <div class="card-title">📜 Recent Flashes</div>
+          </div>
+          <div class="pcu-u-0ddf06">
+            <table class="hist-table">
+              <thead>
+                <tr><th>When</th><th>Mode</th><th>Target</th><th>Firmware</th><th>Status</th></tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="5" class="xs">No flashes recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
